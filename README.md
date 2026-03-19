@@ -92,6 +92,14 @@ CORS_ORIGINS=http://localhost:4200,https://your-app.com
 - HTTP-сервисы для boards, columns, tasks, users
 - Компоненты доски с CDK Drag & Drop или ng-dnd
 
+## Деплой (Cloudflare)
+
+Весь проект деплоится на Cloudflare:
+- **Backend** → Cloudflare Workers (Python)
+- **Frontend** → Cloudflare Pages
+
+Подробная инструкция: [DEPLOY.md](DEPLOY.md)
+
 ## Лицензия
 
 MIT

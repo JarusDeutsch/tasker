@@ -1,0 +1,20 @@
+[project]
+name = "tasker-api"
+version = "1.0.0"
+description = "Tasker API - система управления проектами"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "httpx",
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+]
+
+[dependency-groups]
+dev = [
+    "workers-py",
+    "workers-runtime-sdk",
+]
+
+[tool.uv]
+dev-dependencies = ["workers-py", "workers-runtime-sdk"]

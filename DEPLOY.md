@@ -1,18 +1,18 @@
-# Деплой Tasker
+# Деплой Tasker на Cloudflare
+
+Весь проект деплоится через **Cloudflare**:
+- **Backend (FastAPI)** → Cloudflare Workers (Python)
+- **Frontend (Angular)** → Cloudflare Pages
+- **База данных** → Supabase
+
+---
 
 ## 1. GitHub
 
-### Первый пуш
-
 ```powershell
 cd c:\Users\Acer\Desktop\tasker
-
-git init
 git add .
-git commit -m "Initial commit: FastAPI backend, Supabase schema"
-
-# Создайте репозиторий на https://github.com/new
-# Затем:
+git commit -m "Initial commit"
 git branch -M main
 git remote add origin https://github.com/YOUR_USERNAME/tasker.git
 git push -u origin main
@@ -20,29 +20,57 @@ git push -u origin main
 
 ---
 
-## 2. Backend (FastAPI) — Railway
+## 2. Backend (FastAPI) — Cloudflare Workers
 
-Cloudflare не поддерживает хостинг Python-бекендов. Рекомендуется **Railway** (бесплатный tier).
+### Требования
 
-### Шаги
+- [uv](https://docs.astral.sh/uv/) (менеджер пакетов Python)
+- [Node.js](https://nodejs.org/en) (для wrangler)
 
-1. Зарегистрируйтесь на [railway.app](https://railway.app)
-2. **New Project** → **Deploy from GitHub repo** → выберите `tasker`
-3. **Root Directory**: укажите `backend` (важно!)
-4. **Variables**: добавьте переменные окружения:
-   - `SUPABASE_URL` — URL вашего Supabase проекта
-   - `SUPABASE_KEY` — anon или service_role key
-   - `CORS_ORIGINS` — `https://your-app.pages.dev,https://tasker.pages.dev` (домен фронтенда)
-5. Railway автоматически задеплоит. URL API: `https://your-app.up.railway.app`
+### Установка uv (Windows)
 
-### Альтернатива: Render
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
 
-1. [render.com](https://render.com) → New → Web Service
-2. Подключите GitHub репозиторий
-3. **Root Directory**: `backend`
-4. **Build Command**: `pip install -r requirements.txt`
-5. **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-6. Добавьте переменные `SUPABASE_URL`, `SUPABASE_KEY`, `CORS_ORIGINS`
+### Локальная разработка
+
+```powershell
+cd backend
+copy .env.example .env
+# Заполните .env: SUPABASE_URL, SUPABASE_KEY
+
+# Установка зависимостей
+uv sync
+
+# Запуск (uvicorn для локальной разработки)
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+Swagger: http://localhost:8000/docs
+
+### Деплой на Cloudflare Workers
+
+```powershell
+cd backend
+npm install
+uv run pywrangler dev    # локальный тест
+uv run pywrangler deploy # деплой
+```
+
+### Добавление секретов
+
+```powershell
+cd backend
+npx wrangler secret put SUPABASE_URL   # вставьте URL проекта Supabase
+npx wrangler secret put SUPABASE_KEY   # вставьте anon key
+
+# CORS для фронтенда (добавьте в Cloudflare Dashboard → Workers → Settings → Variables)
+# CORS_ORIGINS = https://tasker.pages.dev,https://your-app.pages.dev
+```
+
+После деплоя API будет доступен по адресу:  
+`https://tasker-api.YOUR_SUBDOMAIN.workers.dev`
 
 ---
 
@@ -50,7 +78,7 @@ Cloudflare не поддерживает хостинг Python-бекендов.
 
 После создания Angular-приложения в папке `frontend/`:
 
-### Через Git (рекомендуется)
+### Через Git
 
 1. [Cloudflare Dashboard](https://dash.cloudflare.com) → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**
 2. Выберите репозиторий `tasker`
@@ -61,43 +89,61 @@ Cloudflare не поддерживает хостинг Python-бекендов.
 | **Production branch** | `main` |
 | **Root directory** | `frontend` |
 | **Build command** | `npm ci && npm run build` |
-| **Build output directory** | `dist/frontend/browser` или `dist/cloudflare/browser`* |
+| **Build output directory** | `dist/frontend/browser`* |
 
-\* Зависит от `angular.json`. Проверьте `projects.frontend.architect.build.options.outputPath`.
+\* Проверьте в `angular.json` → `projects.frontend.architect.build.options.outputPath`
 
-4. **Environment variables** (если нужны):
-   - `API_URL` = `https://your-backend.up.railway.app/api`
+4. **Environment variables**:
+   - `API_URL` = `https://tasker-api.YOUR_SUBDOMAIN.workers.dev/api`
 
-5. Сохраните и задеплойте. Сайт: `https://tasker.pages.dev` (или ваш project name)
-
-### Обновление API URL во фронтенде
-
-В `frontend/src/environments/environment.prod.ts`:
-
-```typescript
-export const environment = {
-  production: true,
-  apiUrl: 'https://YOUR-RAILWAY-APP.up.railway.app/api'
-};
-```
+5. В `frontend/src/environments/environment.prod.ts`:
+   ```typescript
+   export const environment = {
+     production: true,
+     apiUrl: 'https://tasker-api.YOUR_SUBDOMAIN.workers.dev/api'
+   };
+   ```
 
 ---
 
 ## 4. Supabase
 
-- База данных уже в Supabase
-- Убедитесь, что в **Authentication** → **URL Configuration** добавлены:
-  - Site URL: `https://your-app.pages.dev`
-  - Redirect URLs: при необходимости
+1. Создайте проект на [supabase.com](https://supabase.com)
+2. В **SQL Editor** выполните скрипт `supabase_schema.sql`
+3. Скопируйте **Project URL** и **anon key** в секреты Workers
 
 ---
 
-## Схема деплоя
+## 5. CORS
+
+По умолчанию при пустом `CORS_ORIGINS` разрешены все origins (`*`). Для ограничения добавьте в `wrangler.jsonc`:
+
+```json
+"vars": {
+  "CORS_ORIGINS": "https://tasker.pages.dev,https://your-app.pages.dev"
+}
+```
+
+И обновите `backend/.env` для локальной разработки.
+
+---
+
+## Схема
 
 ```
-[GitHub] ──┬──► [Railway]     → Backend API (FastAPI)
-           │
-           └──► [Cloudflare Pages] → Frontend (Angular)
-                         │
-                         └──► [Supabase] → База данных
+[GitHub]
+    │
+    ├──► [Cloudflare Workers]  → Backend API (FastAPI, Python)
+    │         │
+    │         └──► [Supabase] → База данных
+    │
+    └──► [Cloudflare Pages]   → Frontend (Angular)
 ```
+
+---
+
+## Устранение неполадок
+
+- **Python Workers в beta** — при ошибках проверьте [Cloudflare Python Workers docs](https://developers.cloudflare.com/workers/languages/python/)
+- **CORS** — убедитесь, что `CORS_ORIGINS` содержит точный URL фронтенда
+- **Supabase** — используйте **anon** key (не service_role) для публичного API

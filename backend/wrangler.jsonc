@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tasker-api",
+  "main": "worker.py",
+  "compatibility_date": "2025-01-01",
+  "compatibility_flags": [
+    "python_workers",
+    "python_dedicated_snapshot"
+  ],
+  "vars": {},
+  "observability": {
+    "enabled": true
+  }
+}

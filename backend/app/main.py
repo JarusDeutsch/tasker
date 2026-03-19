@@ -2,20 +2,22 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.middleware import LocalEnvMiddleware
 from app.routers import boards, columns, tasks, users
 
 app = FastAPI(
     title="Tasker API",
     description="API для системы управления проектами (Jira/Trello-подобная)",
     version="1.0.0",
-    docs_url="/docs",  # Swagger UI
-    redoc_url="/redoc",  # ReDoc
+    docs_url="/docs",
+    redoc_url="/redoc",
     openapi_url="/openapi.json",
 )
 
 settings = get_settings()
-origins = [o.strip() for o in settings.cors_origins.split(",")]
+origins = [o.strip() for o in settings.cors_origins.split(",")] if settings.cors_origins else ["*"]
 
+app.add_middleware(LocalEnvMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,

@@ -1,0 +1,13 @@
+"""
+Cloudflare Workers entry point.
+Запуск: uv run pywrangler dev / uv run pywrangler deploy
+"""
+import asgi
+from workers import WorkerEntrypoint
+
+from app.main import app
+
+
+class Default(WorkerEntrypoint):
+    async def fetch(self, request):
+        return await asgi.fetch(app, request.js_object, self.env)
