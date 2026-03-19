@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+.env
+*.egg-info/
+.eggs/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Node / Angular (для frontend)
+node_modules/
+dist/
+.angular/
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
